@@ -1,0 +1,81 @@
+<style>
+/* Tooltip container */
+.color-tooltip {
+  position: absolute;
+  background: rgba(0,0,0,0.8);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 10;
+}
+</style>
+
+<div class="card">
+  <h2>Global Colors Palette</h2>
+  <div id="color-palette" style="display:flex; flex-wrap:wrap; gap:10px; position:relative;"></div>
+</div>
+
+<script>
+async function loadColors(csvPath) {
+  const palette = document.getElementById('color-palette');
+  palette.innerHTML = 'Loading colors…';
+
+  try {
+    const res = await fetch(csvPath);
+    if (!res.ok) throw new Error('Failed to load CSV');
+
+    const text = await res.text();
+    const lines = text.trim().split("\n").slice(1); // skip header
+    palette.innerHTML = '';
+
+    // Create tooltip element
+    const tooltip = document.createElement('div');
+    tooltip.className = 'color-tooltip';
+    palette.appendChild(tooltip);
+
+    lines.forEach(line => {
+      const [name, hex, r, g, b] = line.split(",");
+      const swatch = document.createElement('div');
+      swatch.style.width = '80px';
+      swatch.style.height = '80px';
+      swatch.style.backgroundColor = hex;
+      swatch.style.border = '1px solid #ccc';
+      swatch.style.borderRadius = '6px';
+      swatch.style.display = 'flex';
+      swatch.style.alignItems = 'center';
+      swatch.style.justifyContent = 'center';
+      swatch.style.fontSize = '12px';
+      swatch.style.position = 'relative';
+      
+      // Adaptive text color
+      const brightness = Math.round(((parseInt(r)*299)+(parseInt(g)*587)+(parseInt(b)*114))/1000);
+      swatch.style.color = brightness > 125 ? '#000' : '#fff';
+      swatch.innerText = name;
+
+      // Tooltip on hover
+      swatch.addEventListener('mousemove', (e) => {
+        tooltip.style.left = (e.offsetX + swatch.offsetLeft + 10) + 'px';
+        tooltip.style.top = (e.offsetY + swatch.offsetTop - 30) + 'px';
+        tooltip.innerText = `${name} (${hex}) RGB(${r},${g},${b})`;
+        tooltip.style.opacity = 1;
+      });
+      swatch.addEventListener('mouseleave', () => {
+        tooltip.style.opacity = 0;
+      });
+
+      palette.appendChild(swatch);
+    });
+  } catch(e) {
+    palette.innerHTML = 'Failed to load colors.';
+    console.error(e);
+  }
+}
+
+// Load CSV
+loadColors('./artifacts/colors.csv');
+</script>
